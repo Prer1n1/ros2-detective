@@ -8,7 +8,7 @@ from dataclasses import asdict
 import click
 
 from ros2_detective import __version__
-from ros2_detective.collectors import tf_tree
+from ros2_detective.collectors import node_graph, tf_tree
 
 
 @click.group()
@@ -29,7 +29,7 @@ def collect(output: str | None) -> None:
     context: dict = {
         "schema_version": 1,
         "tf_tree": _safe_collect_tf(),
-        "node_graph": [],
+        "node_graph": _safe_collect_node_graph(),
         "qos": {},
         "params": {},
         "logs": [],
@@ -56,6 +56,22 @@ def _safe_collect_tf() -> list[dict]:
         click.echo(f"warning: tf_tree collector failed: {exc}", err=True)
         return []
     return [asdict(e) for e in edges]
+
+
+def _safe_collect_node_graph() -> list[dict]:
+    try:
+        nodes = node_graph.collect()
+    except FileNotFoundError:
+        click.echo(
+            "warning: `ros2` not found on PATH; "
+            "did you source /opt/ros/<distro>/setup.bash?",
+            err=True,
+        )
+        return []
+    except node_graph.NodeGraphCollectError as exc:
+        click.echo(f"warning: node_graph collector failed: {exc}", err=True)
+        return []
+    return [asdict(n) for n in nodes]
 
 
 @main.command()
