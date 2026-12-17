@@ -9,6 +9,7 @@ dist/
 .coverage
 htmlcov/
 .venv/
+.venv-wsl/
 venv/
 env/
 .env

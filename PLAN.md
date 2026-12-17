@@ -25,7 +25,7 @@ Then: `git init`, first commit, push to a **private** GitHub repo.
 
 ## M1 — The context collector is real
 
-Exit criterion: `ros2-detective collect > ctx.json` run against a healthy TurtleBot3 Gazebo sim on WSL2 Humble produces a JSON file under 50 KB that you, reading it, would call "an accurate snapshot of what this robot is doing."
+Exit criterion: `ros2-detective collect > ctx.json` run against a healthy ROS2 Jazzy environment on WSL2 Ubuntu 24.04 (even a minimal `static_transform_publisher`) produces a JSON file under 50 KB that you, reading it, would call "an accurate snapshot of what this robot is doing."
 
 What to build (do in this order, commit after each):
 
@@ -44,7 +44,7 @@ Flip repo to **public** when M1 ships. No announcement.
 
 ## M2 — The diagnoser works on one real failure
 
-Exit criterion: you can start a broken TurtleBot3 (slow TF publish rate, Nav2 goal fails), run `ros2-detective diagnose`, and get back root cause + fix that are correct on first try. Reproducible from a clean shell.
+Exit criterion: you can start a minimal broken scenario (slow TF publish rate from `static_transform_publisher` or a tiny custom publisher), run `ros2-detective diagnose`, and get back root cause + fix that are correct on first try. Reproducible from a clean shell.
 
 What to build:
 

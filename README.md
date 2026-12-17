@@ -27,7 +27,7 @@ then: ros2 launch my_bot bringup.launch.py
 
 - One failure family: TF tree timing / transform errors.
 - One LLM backend: Anthropic Claude (API key via env).
-- One target platform: ROS2 Humble on Ubuntu 22.04 (and WSL2).
+- One target platform: ROS2 Jazzy on Ubuntu 24.04 (and WSL2).
 
 Everything else is v0.2+.
 

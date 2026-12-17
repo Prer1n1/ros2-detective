@@ -35,6 +35,10 @@ dev = [
     "pytest-cov>=4.1",
     "ruff>=0.5",
     "mypy>=1.10",
+    # ROS2's site-packages leak into our venv when setup.bash is sourced.
+    # launch_testing (a ROS2 pytest plugin) needs lark; we don't use it but
+    # pytest tries to load it anyway. Including lark keeps pytest happy.
+    "lark>=1.0",
 ]
 
 [project.scripts]
@@ -53,3 +57,7 @@ target-version = "py310"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# ROS2's site-packages leak into our venv when setup.bash is sourced and
+# pytest auto-discovers several ROS2 plugins, some of which crash at
+# registration time on current pytest (addopts cannot prevent that — too late).
+# Always run tests with PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 to bypass the collision.

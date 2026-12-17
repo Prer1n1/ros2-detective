@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import asdict
 
 import click
 
 from ros2_detective import __version__
+from ros2_detective.collectors import tf_tree
 
 
 @click.group()
@@ -24,10 +26,9 @@ def main() -> None:
 )
 def collect(output: str | None) -> None:
     """Collect ROS2 runtime context (TF tree, nodes, QoS, params, logs) as JSON."""
-    # Day 6 of Week 1 wires the real collectors in here.
     context: dict = {
         "schema_version": 1,
-        "tf_tree": [],
+        "tf_tree": _safe_collect_tf(),
         "node_graph": [],
         "qos": {},
         "params": {},
@@ -41,11 +42,27 @@ def collect(output: str | None) -> None:
         sys.stdout.write(payload + "\n")
 
 
+def _safe_collect_tf() -> list[dict]:
+    try:
+        edges = tf_tree.collect()
+    except FileNotFoundError:
+        click.echo(
+            "warning: `ros2` not found on PATH; "
+            "did you source /opt/ros/<distro>/setup.bash?",
+            err=True,
+        )
+        return []
+    except tf_tree.TfCollectError as exc:
+        click.echo(f"warning: tf_tree collector failed: {exc}", err=True)
+        return []
+    return [asdict(e) for e in edges]
+
+
 @main.command()
 def diagnose() -> None:
     """Collect context, call the LLM, and print root cause + fix."""
-    # Wired in Week 3.
-    click.echo("diagnose: not implemented yet (see PLAN.md Week 2-3).")
+    # Wired at M2.
+    click.echo("diagnose: not implemented yet (see PLAN.md M2).")
     sys.exit(2)
 
 
