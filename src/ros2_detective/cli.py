@@ -8,7 +8,7 @@ from dataclasses import asdict
 import click
 
 from ros2_detective import __version__
-from ros2_detective.collectors import node_graph, tf_tree
+from ros2_detective.collectors import logs, node_graph, tf_tree
 
 
 @click.group()
@@ -32,7 +32,7 @@ def collect(output: str | None) -> None:
         "node_graph": _safe_collect_node_graph(),
         "qos": {},
         "params": {},
-        "logs": [],
+        "logs": _safe_collect_logs(),
     }
     payload = json.dumps(context, indent=2)
     if output:
@@ -72,6 +72,15 @@ def _safe_collect_node_graph() -> list[dict]:
         click.echo(f"warning: node_graph collector failed: {exc}", err=True)
         return []
     return [asdict(n) for n in nodes]
+
+
+def _safe_collect_logs() -> list[dict]:
+    try:
+        entries = logs.collect()
+    except OSError as exc:
+        click.echo(f"warning: logs collector failed: {exc}", err=True)
+        return []
+    return [asdict(e) for e in entries]
 
 
 @main.command()
