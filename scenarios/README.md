@@ -1,21 +1,20 @@
 # scenarios/
 
-Hand-crafted ROS2 failure scenarios used to validate the diagnoser at M2 and M3 (see `PLAN.md`).
+Reproducible ROS2 failure scenarios for trying out `ros2-detective` without a real broken robot. Each subdirectory has a `setup.sh` that creates a known broken state, and a `README.md` explaining what should happen when you diagnose it.
 
-Each scenario is a self-contained reproduction of one TF-family bug: a `docker-compose.yml` or ROS2 launch file that, when run, produces a known failure mode with a known fix.
+Run any scenario from WSL inside the project's venv:
 
-Layout (populated at M2-M3):
-
-```
-scenarios/
-  tf_missing_publisher/
-    README.md              # what breaks, expected diagnosis, expected fix
-    launch.py              # reproduces the bug
-    expected.json          # ground-truth {root_cause, fix_command}
-  tf_stale_publisher/
-    ...
-  tf_slow_rate/
-    ...
+```bash
+cd scenarios/<scenario>
+./setup.sh
+ros2-detective diagnose -q "<a question in your own words>"
 ```
 
-Target at M3: 4-5 TF-family scenarios covering missing publisher, stale publisher, slow publish rate, duplicate publisher, and frame-name typo.
+## Available scenarios
+
+- [`empty_frame_id/`](empty_frame_id/) — `static_transform_publisher` crashes during argument parsing because `--frame-id` is an empty string. Logs contain an ERROR; the diagnoser catches it from the log line. Same scene as the top-level demo GIF.
+- [`topic_mismatch/`](topic_mismatch/) — talker publishes to `/chatter`, listener subscribes to `/foo`. No messages flow; nothing is logged. The diagnoser has to reason over `node_graph` and `qos` because the logs are clean.
+
+## Roadmap
+
+v0.1 focuses on the TF / transform family. Planned additions: `stale_tf`, `slow_tf_rate`, `duplicate_tf_publisher`, `wrong_frame_order`. See `PLAN.md` for the broader M4 benchmark that will formalize ground-truth fixes.
