@@ -65,6 +65,19 @@ def test_parse_garbage_raises_diagnoser_error() -> None:
         _parse_response("this is not json at all")
 
 
+def test_parse_strips_leading_markdown_fence() -> None:
+    # Newer Claude models often wrap JSON in ```json ... ``` despite the system prompt.
+    raw = (
+        "Here's my diagnosis:\n\n"
+        "```json\n"
+        '{"root_cause": "fenced", "why": "y", "fix_command": "z", "confidence": 0.7}\n'
+        "```\n"
+    )
+    diag = _parse_response(raw)
+    assert diag.root_cause == "fenced"
+    assert diag.confidence == 0.7
+
+
 def test_find_json_object_end_simple() -> None:
     assert _find_json_object_end('{"a": 1}trailing') == 8
 

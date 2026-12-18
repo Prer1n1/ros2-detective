@@ -51,33 +51,19 @@ def diagnose(
             model=model,
             max_tokens=max_tokens,
             system=prompt.SYSTEM_PROMPT,
-            messages=[
-                {"role": "user", "content": user_prompt},
-                # Prefill forces the model to continue valid JSON from the first token.
-                {"role": "assistant", "content": "{"},
-            ],
+            messages=[{"role": "user", "content": user_prompt}],
         )
     except anthropic.APIError as exc:
         raise DiagnoserError(f"Claude API call failed: {exc}") from exc
 
-    raw = "{" + response.content[0].text
-    return _parse_response(raw)
+    return _parse_response(response.content[0].text)
 
 
 def _parse_response(raw: str) -> Diagnosis:
-    """Parse a JSON response from Claude into a Diagnosis, stripping anything after the JSON object."""
-    try:
-        data = json.loads(raw)
-    except json.JSONDecodeError:
-        # Claude sometimes appends prose after the JSON despite the system prompt;
-        # try to extract just the first balanced object.
-        end = _find_json_object_end(raw)
-        if end is None:
-            raise DiagnoserError(f"LLM returned unparseable response:\n{raw[:1000]}")
-        try:
-            data = json.loads(raw[:end])
-        except json.JSONDecodeError as exc:
-            raise DiagnoserError(f"LLM returned unparseable response: {exc}\n{raw[:1000]}") from exc
+    """Parse Claude's response into a Diagnosis, tolerant of markdown fences and prose."""
+    data = _extract_first_json_object(raw)
+    if data is None:
+        raise DiagnoserError(f"LLM returned unparseable response:\n{raw[:1000]}")
 
     try:
         confidence = float(data.get("confidence", 0.0))
@@ -90,6 +76,32 @@ def _parse_response(raw: str) -> Diagnosis:
         fix_command=str(data.get("fix_command", "")).strip(),
         confidence=max(0.0, min(1.0, confidence)),
     )
+
+
+def _extract_first_json_object(text: str) -> dict | None:
+    """Scan text for the first balanced JSON object and parse it; return None on failure.
+
+    Tolerates leading prose, markdown code fences like ```json, and trailing prose
+    — all of which newer Claude models sometimes emit despite the system prompt.
+    """
+    i = 0
+    while i < len(text):
+        start = text.find("{", i)
+        if start == -1:
+            return None
+        end = _find_json_object_end(text[start:])
+        if end is None:
+            return None
+        candidate = text[start : start + end]
+        try:
+            parsed = json.loads(candidate)
+        except json.JSONDecodeError:
+            i = start + 1
+            continue
+        if isinstance(parsed, dict):
+            return parsed
+        i = start + end
+    return None
 
 
 def _find_json_object_end(text: str) -> int | None:
