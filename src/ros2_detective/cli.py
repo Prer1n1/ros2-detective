@@ -8,7 +8,7 @@ from dataclasses import asdict
 import click
 
 from ros2_detective import __version__
-from ros2_detective.collectors import logs, node_graph, tf_tree
+from ros2_detective.collectors import logs, node_graph, qos, tf_tree
 
 
 @click.group()
@@ -30,7 +30,7 @@ def collect(output: str | None) -> None:
         "schema_version": 1,
         "tf_tree": _safe_collect_tf(),
         "node_graph": _safe_collect_node_graph(),
-        "qos": {},
+        "qos": _safe_collect_qos(),
         "params": {},
         "logs": _safe_collect_logs(),
     }
@@ -81,6 +81,22 @@ def _safe_collect_logs() -> list[dict]:
         click.echo(f"warning: logs collector failed: {exc}", err=True)
         return []
     return [asdict(e) for e in entries]
+
+
+def _safe_collect_qos() -> list[dict]:
+    try:
+        endpoints = qos.collect()
+    except FileNotFoundError:
+        click.echo(
+            "warning: `ros2` not found on PATH; "
+            "did you source /opt/ros/<distro>/setup.bash?",
+            err=True,
+        )
+        return []
+    except qos.QosCollectError as exc:
+        click.echo(f"warning: qos collector failed: {exc}", err=True)
+        return []
+    return [asdict(e) for e in endpoints]
 
 
 @main.command()
